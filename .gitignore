@@ -18,3 +18,7 @@ TAT_audit/tests/__pycache__/*
 *.Rhistory
 *.coverage
 *.env
+*.tsv
+*.xlsx
+dxapp_access_compliance/tests/__pycache__/*
+dxapp_access_compliance/__pycache__/*

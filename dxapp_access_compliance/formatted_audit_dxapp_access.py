@@ -78,8 +78,7 @@ def read_table(path: str) -> pd.DataFrame:
     -------
     pandas DataFrame with the table.
     """
-    audit_df = pd.read_csv(path, sep="\t", keep_default_na=False)
-    audit_df.astype("category")
+    audit_df = pd.read_csv(path, sep="\t", keep_default_na=False).astype("category")
     return audit_df
 
 

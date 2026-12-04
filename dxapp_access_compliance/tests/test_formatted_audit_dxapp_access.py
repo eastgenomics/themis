@@ -83,8 +83,8 @@ def test_read_table_keeps_na_text_and_categorical_flags(tmp_path):
     path = tmp_path / "t.tsv"
     make_df().to_csv(path, sep="\t", index=False)
     df = fmt.read_table(str(path))
-    df.loc[0, "local_project_access"] == "NA"
-    not df.isna().any().any()
+    assert df.loc[0, "local_project_access"] == "NA"
+    assert not df.isna().any().any()
     # every column is categorical
     assert all(isinstance(dtype, pd.CategoricalDtype) for dtype in df.dtypes)
     # internet is categorical, and its categories are still the integers 0/1

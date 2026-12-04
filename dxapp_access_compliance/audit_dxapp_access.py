@@ -336,7 +336,7 @@ def main():
 
     repos = get_list_of_repositories(api, args.org)
     candidates = select_candidate_repos(repos)[:args.max_repos]
-    print(f"{len(repos)} repos in {args.org}, {len(candidates)} non-archived and not worklflow "
+    print(f"{len(repos)} repos in {args.org}, {len(candidates)} non-archived and not workflow "
           f"{REPO_PREFIX}* repos to inspect.")
 
     rows = []

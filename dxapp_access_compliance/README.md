@@ -30,7 +30,7 @@ conda activate <env-name>
 
 ## 2. GitHub token (read-only, short-lived)
 
-`audit_dxapp_access.py` needs a GitHub token. Create a token with read-only and delete it once done with the task.
+`audit_dxapp_access.py` needs a GitHub token. Create a token with read-only for public repos, and delete it once done with the task.
 
 Put token in a `CONFIG.json` file (good to set chmod 600):
 

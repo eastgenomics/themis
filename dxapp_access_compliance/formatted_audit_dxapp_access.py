@@ -164,7 +164,7 @@ def write_workbook(df: pd.DataFrame, output: str) -> tuple[int, int]:
     """
     # Apps with at least one highlighted rule, for the third sheet.
     has_flag = [bool(flagged_columns(df, row)) for _, row in df.iterrows()]
-    df_flagged = df[has_flag]
+    df_flagged = df.loc[pd.Series(has_flag, index=df.index, dtype=bool)]
 
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
         df.to_excel(writer, sheet_name=ORIGINAL_SHEET, index=False)

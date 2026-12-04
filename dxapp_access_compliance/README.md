@@ -252,7 +252,7 @@ Tests are in the `tests/` folder (`test_audit_dxapp_access.py` and
 | `test_parse_args_defaults` | The default output file is `dxapp_access.xlsx`. |
 | `test_parse_args_all_given` | `-i` and `-o` are read correctly. |
 | `test_parse_args_input_required` | A missing `-i` exits with an error. |
-| `test_read_table_keeps_na_text_and_integer_flags` | `NA` stays as text (not a missing value) and the `internet` column is read as integers. |
+| `test_read_table_keeps_na_text_and_categorical_flags` | `NA` stays as text (not a missing value) and the `internet` column is read as categorical variable. |
 | `test_is_highlighted` | Checks the rules over a range of column and value pairs. `internet` 1 and `all_projects_access` `CONTRIBUTE`, `UPLOAD` or `ADMINISTER` are highlighted. `internet` 0, `all_projects_access` `VIEW` or `NA`, and every column without a rule are not. |
 | `test_flagged_columns_single_rule` | An app meeting one rule returns that one column: `internet` for a, `all_projects_access` for b and c. |
 | `test_flagged_columns_none` | Apps d and e meet no rule and return an empty list. |

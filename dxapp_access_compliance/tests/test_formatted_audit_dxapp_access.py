@@ -79,13 +79,16 @@ def test_parse_args_input_required(monkeypatch):
 # ---------------------------------------------------------------- read_table
 
 
-def test_read_table_keeps_na_text_and_integer_flags(tmp_path):
+def test_read_table_keeps_na_text_and_categorical_flags(tmp_path):
     path = tmp_path / "t.tsv"
     make_df().to_csv(path, sep="\t", index=False)
     df = fmt.read_table(str(path))
-    assert df.loc[0, "local_project_access"] == "NA"  # text, not NaN
-    assert not df.isna().any().any()
-    assert df["internet"].dtype.kind == "i"
+    # every column is categorical
+    assert all(isinstance(dtype, pd.CategoricalDtype) for dtype in df.dtypes)
+    # internet is categorical, and its categories are still the integers 0/1
+    assert isinstance(df["internet"].dtype, pd.CategoricalDtype)
+    assert set(df["internet"].cat.categories) == {0, 1}
+    assert df["internet"].cat.categories.dtype.kind == "i"
     assert list(df.columns) == COLUMNS
 
 

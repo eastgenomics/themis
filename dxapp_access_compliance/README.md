@@ -184,6 +184,8 @@ uncoloured.
 ## 5. Typical workflow
 
 ```bash
+git clone https://github.com/eastgenomics/themis.git
+cd themis/dxapp_access_compliance
 conda create -n <env-name> --file requirements.txt
 conda activate <env-name>
 
@@ -201,6 +203,7 @@ Then delete the GitHub token if you no longer need it.
 The unit tests use mocked GitHub calls (no network or token needed):
 
 ```bash
+cd themis/dxapp_access_compliance
 pytest
 ```
 

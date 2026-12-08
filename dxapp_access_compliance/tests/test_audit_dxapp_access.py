@@ -183,7 +183,7 @@ def test_build_row_with_release_and_dxapp():
     api.repos.get_content.return_value = encoded(
         {"access": {"network": ["*"], "project": "ADMINISTER"}}
     )
-    row = aud.build_row(api, "org", "eggd_x")
+    row = aud.build_row(api, "org", "eggd_x", "master")
     assert row["app_name"] == "eggd_x"
     assert row["release"] == "v2.0.0"
     assert row["internet"] == 1
@@ -196,7 +196,7 @@ def test_build_row_inspects_release_tag_not_default_branch():
     api = MagicMock()
     api.repos.get_latest_release.return_value = {"tag_name": "v2.0.0"}
     api.repos.get_content.return_value = encoded({})
-    aud.build_row(api, "org", "eggd_x")
+    aud.build_row(api, "org", "eggd_x", "master")
     api.repos.get_content.assert_called_once_with(
         "org", "eggd_x", "dxapp.json", ref="v2.0.0"
     )
@@ -206,25 +206,26 @@ def test_build_row_release_but_no_dxapp_returns_none():
     api = MagicMock()
     api.repos.get_latest_release.return_value = {"tag_name": "v1"}
     api.repos.get_content.side_effect = make_404()
-    assert aud.build_row(api, "org", "eggd_x") is None
+    assert aud.build_row(api, "org", "eggd_x", "master") is None
 
 
-def test_build_row_no_release_reads_main_branch():
+@pytest.mark.parametrize("branch", ["main", "master"])
+def test_build_row_no_release_reads_default_branch(branch):
     api = MagicMock()
     api.repos.get_latest_release.side_effect = make_404()
     api.repos.get_content.return_value = encoded(
         {"access": {"network": ["*"], "project": "VIEW"}}
     )
-    row = aud.build_row(api, "org", "eggd_x")
-    assert row["release"] == "main"
-    # access is read from the main branch dxapp.json
+    row = aud.build_row(api, "org", "eggd_x", branch)
+    assert row["release"] == branch
+    # access is read from the default branch dxapp.json
     assert row["internet"] == 1
     assert row["internet_access"] == "all_internet"
     assert row["local_project"] == 1
     assert row["local_project_access"] == "VIEW"
     assert row["all_projects"] == 0
     api.repos.get_content.assert_called_once_with(
-        "org", "eggd_x", "dxapp.json", ref="main"
+        "org", "eggd_x", "dxapp.json", ref=branch
     )
 
 
@@ -232,7 +233,7 @@ def test_build_row_no_release_and_no_dxapp_returns_none():
     api = MagicMock()
     api.repos.get_latest_release.side_effect = make_404()
     api.repos.get_content.side_effect = make_404()
-    assert aud.build_row(api, "org", "eggd_x") is None
+    assert aud.build_row(api, "org", "eggd_x", "master") is None
 
 
 # ------------------------------------------------ get_list_of_repositories
@@ -336,9 +337,9 @@ def test_summarise_counts():
          "release": "v1"},
         {"app_name": "eggd_b", **aud.parse_access(None), "release": "main"},
     ]
-    summary = aud.summarise(aud.build_dataframe(rows))
+    summary = aud.summarise(aud.build_dataframe(rows), no_release=1)
     assert "2 apps" in summary
-    assert "1 apps without a release (read from main)" in summary
+    assert "1 apps without a release (read from their default branch)" in summary
     assert "internet: 1 apps" in summary
 
 
@@ -356,7 +357,7 @@ def test_main_max_repos_limits_inspected_repos(tmp_path, monkeypatch):
     )
     inspected = []
 
-    def fake_build_row(api, org, name):
+    def fake_build_row(api, org, name, branch):
         inspected.append(name)
         return {"app_name": name, **aud.parse_access(None), "release": "main"}
 
@@ -388,7 +389,7 @@ def test_main_output_header_and_failing_repo_skipped(tmp_path, monkeypatch):
         ],
     )
 
-    def fake_build_row(api, org, name):
+    def fake_build_row(api, org, name, branch):
         if name == "eggd_boom":
             raise RuntimeError("boom")
         return {"app_name": name, **aud.parse_access({"access": {"project": "VIEW"}}),

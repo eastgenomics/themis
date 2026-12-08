@@ -36,8 +36,8 @@ PER_PAGE = 100
 REPO_PREFIX = "eggd_"
 # eggd_* repos whose name contains this keyword are excluded (eggd_*workflow*).
 EXCLUDED_KEYWORD = "workflow"
-# Branch inspected (and reported in the release column) for repos that have
-# no release. Assumed to be the default branch of every repo.
+# Fallback branch, used only if the repo data from GitHub has no
+# "default_branch" field. Normally each repo's own default branch is used.
 DEFAULT_BRANCH = "main"
 
 COLUMNS = [
@@ -239,19 +239,17 @@ def parse_access(dxapp):
     }
 
 
-def build_row(api, org, repo_name):
+def build_row(api, org, repo_name, default_branch=DEFAULT_BRANCH):
     """
     Build the output row for one repo, or return None if the repo is not an
     app (no dxapp.json). The dxapp.json is read at the latest release; if the
-    repo has no release, it is read from DEFAULT_BRANCH and the release
-    column is set to the branch name.
+    repo has no release, it is read from default_branch (the repo's own
+    default branch) and the release column is set to the branch name.
     """
     release = get_latest_release_tag(api, org, repo_name)
 
     if release is None:
-        # No release: inspect the default branch instead, and report the
-        # branch name in the release column.
-        release = DEFAULT_BRANCH
+        release = default_branch
 
     dxapp = get_dxapp_json(api, org, repo_name, release)
     if dxapp is None:
@@ -287,11 +285,10 @@ def build_dataframe(rows):
     return df.sort_values("app_name").reset_index(drop=True)
 
 
-def summarise(df):
+def summarise(df, no_release=0):
     """Return a short text summary of the dataset (counts via pandas)."""
     lines = [f"{len(df)} apps"]
-    no_release = (df["release"] == DEFAULT_BRANCH).sum()
-    lines.append(f"{no_release} apps without a release (read from {DEFAULT_BRANCH})")
+    lines.append(f"{no_release} apps without a release (read from their default branch)")
     for flag, level in [
         ("internet", "internet_access"),
         ("local_project", "local_project_access"),
@@ -340,21 +337,25 @@ def main():
           f"{REPO_PREFIX}* repos to inspect.")
 
     rows = []
+    no_release = 0
     for repo in candidates:
         name = repo["name"]
+        branch = repo.get("default_branch", DEFAULT_BRANCH)
         try:
-            row = build_row(api, args.org, name)
+            row = build_row(api, args.org, name, branch)
         except Exception as err:  # keep going if a single repo fails
             logger.error(f"{name}: {err}")
             print(f"{name}: error, see log ({err})")
             continue
         if row is not None:
             rows.append(row)
+            if row["release"] == branch:  # no release, read from the branch
+                no_release += 1
 
     df = build_dataframe(rows)
     df.to_csv(args.output, sep="\t", index=False, na_rep="NA")
 
-    print(summarise(df))
+    print(summarise(df, no_release))
     print(f"Written to {args.output}")
 
 

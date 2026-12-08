@@ -56,8 +56,8 @@ token in chat, logs or screenshots. The script does not print or log it.
    - do **not** have `workflow` in the name (`eggd_*workflow*` are excluded),
    - contain a `dxapp.json` (repos without one are skipped as not apps).
 3. Reads the `dxapp.json` at the **latest GitHub release**. If the repo has
-   **no release**, it reads the **`main` branch** instead and reports `main` in
-   the `release` column.
+   **no release**, it reads the repo's **default branch** (for example `main`
+   or `master`) instead and reports the branch name in the `release` column.
 4. Extracts the permissions from the `access` block and writes them to a TSV.
 
 A repo that fails (for example a network error) is logged and skipped; the run
@@ -71,8 +71,8 @@ and makes only three kinds of call. All of them are read-only `GET` requests:
 | `ghapi` function | HTTP request | Used for |
 |---|---|---|
 | `api.repos.list_for_org(org=..., per_page=100, page=n)` | `GET /orgs/{org}/repos` | Lists the repositories of the organisation, page by page, until an empty page is returned. |
-| `api.repos.get_latest_release(org, repo)` | `GET /repos/{org}/{repo}/releases/latest` | Gets the tag of the latest release of a repo. A `404` means the repo has no release, so the `main` branch is used instead. |
-| `api.repos.get_content(org, repo, "dxapp.json", ref=...)` | `GET /repos/{org}/{repo}/contents/dxapp.json` | Reads the `dxapp.json` at the latest release tag (or at `main`). The content is returned base64-encoded and decoded by the script. A `404` means the repo has no `dxapp.json`, so it is not an app. |
+| `api.repos.get_latest_release(org, repo)` | `GET /repos/{org}/{repo}/releases/latest` | Gets the tag of the latest release of a repo. A `404` means the repo has no release, so the repo's default branch is used instead. |
+| `api.repos.get_content(org, repo, "dxapp.json", ref=...)` | `GET /repos/{org}/{repo}/contents/dxapp.json` | Reads the `dxapp.json` at the latest release tag (or at the default branch if there is no release). The content is returned base64-encoded and decoded by the script. A `404` means the repo has no `dxapp.json`, so it is not an app. |
 
 Any HTTP error other than `404` (for example `403` for a bad token or a rate
 limit) is not hidden: the error is logged for that repo and the run continues.
@@ -105,7 +105,7 @@ python3 audit_dxapp_access.py -c CONFIG.json -n 10 -o test_10.tsv
 | `internet`, `internet_access` | `"access": {"network": [...]}` | `1`/`0`; `all_internet` if `["*"]`, otherwise `custom` |
 | `local_project`, `local_project_access` | `"access": {"project": "..."}` | `1`/`0`; `VIEW`, `UPLOAD`, `CONTRIBUTE` or `ADMINISTER` |
 | `all_projects`, `all_projects_access` | `"access": {"allProjects": "..."}` | `1`/`0`; `VIEW`, `UPLOAD`, `CONTRIBUTE` or `ADMINISTER` |
-| `release` | latest release tag | tag name, or `main` if the repo has no release |
+| `release` | latest release tag | tag name, or the default branch name (for example `main`) if the repo has no release |
 
 When a flag is `0`, the matching access column is `NA`.
 
@@ -231,9 +231,9 @@ Tests are in the `tests/` folder (`test_audit_dxapp_access.py` and
 | `test_get_dxapp_json_other_error_is_raised` | An error other than 404 is raised. |
 | `test_get_dxapp_json_unexpected_encoding` | An encoding that is not base64 raises `ValueError`. |
 | `test_build_row_with_release_and_dxapp` | Builds a full row with the release tag in the `release` column. |
-| `test_build_row_inspects_release_tag_not_default_branch` | When a release exists, the `dxapp.json` is read at the tag, not `main`. |
+| `test_build_row_inspects_release_tag_not_default_branch` | When a release exists, the `dxapp.json` is read at the tag, not the default branch. |
 | `test_build_row_release_but_no_dxapp_returns_none` | A release but no `dxapp.json` returns `None`, so the repo is not an app. |
-| `test_build_row_no_release_reads_main_branch` | With no release, reads `main` and reports `main` as the release. |
+| `test_build_row_no_release_reads_default_branch` | With no release, reads the default branch (`main` or `master`) and reports it as the release. |
 | `test_build_row_no_release_and_no_dxapp_returns_none` | No release and no `dxapp.json` returns `None`. |
 | `test_get_list_of_repositories_follows_pagination` | Keeps requesting pages until an empty page and combines the results. |
 | `test_get_list_of_repositories_stops_on_empty_first_page` | An empty first page gives an empty list. |

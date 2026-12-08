@@ -244,8 +244,9 @@ Tests are in the `tests/` folder (`test_audit_dxapp_access.py` and
 | `test_get_config_missing_token_raises` | A missing or empty token raises `ValueError`. |
 | `test_build_dataframe_columns_order_and_sorting` | Columns are in the right order and rows are sorted by `app_name`. |
 | `test_build_dataframe_empty` | No rows gives an empty table that still has the right columns. |
-| `test_summarise_counts` | The text summary has the right counts. |
+| `test_summarise_counts` | The whole text summary matches the expected lines (app count, apps without a release, and the counts per access type). |
 | `test_main_max_repos_limits_inspected_repos` | `-n` limits how many repos are inspected. |
+| `test_main_passes_default_branch_and_counts_apps_without_release` | `main` passes each repo's own default branch to `build_row`, counts the apps without a release in the summary, and writes the tag or branch name in the `release` column. |
 | `test_main_output_header_and_failing_repo_skipped` | The TSV has the right header and `NA` values, and a failing repo is skipped. |
 
 ### `tests/test_formatted_audit_dxapp_access.py`

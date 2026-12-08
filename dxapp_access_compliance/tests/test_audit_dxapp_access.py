@@ -338,9 +338,13 @@ def test_summarise_counts():
         {"app_name": "eggd_b", **aud.parse_access(None), "release": "main"},
     ]
     summary = aud.summarise(aud.build_dataframe(rows), no_release=1)
-    assert "2 apps" in summary
-    assert "1 apps without a release (read from their default branch)" in summary
-    assert "internet: 1 apps" in summary
+    assert summary == "\n".join([
+        "2 apps",
+        "1 apps without a release (read from their default branch)",
+        "internet: 1 apps {'all_internet': 1}",
+        "local_project: 0 apps {}",
+        "all_projects: 0 apps {}",
+    ])
 
 
 # ------------------------------------------------------------------- main
@@ -353,7 +357,10 @@ def test_main_max_repos_limits_inspected_repos(tmp_path, monkeypatch):
     monkeypatch.setattr(
         aud,
         "get_list_of_repositories",
-        lambda api, org: [{"name": f"eggd_{i}", "archived": False} for i in range(5)],
+        lambda api, org: [
+            {"name": f"eggd_{i}", "archived": False, "default_branch": "main"}
+            for i in range(5)
+        ],
     )
     inspected = []
 
@@ -372,6 +379,61 @@ def test_main_max_repos_limits_inspected_repos(tmp_path, monkeypatch):
     assert inspected == ["eggd_0", "eggd_1"]
 
 
+def test_main_passes_default_branch_and_counts_apps_without_release(
+    tmp_path, monkeypatch, capsys
+):
+    config = tmp_path / "CONFIG.json"
+    config.write_text(json.dumps({"GITHUB_TOKEN": "dummy"}))
+    monkeypatch.setattr(aud, "GhApi", lambda token=None, sync=False: MagicMock())
+    monkeypatch.setattr(
+        aud,
+        "get_list_of_repositories",
+        lambda api, org: [
+            {"name": "eggd_master", "archived": False, "default_branch": "master"},
+            {"name": "eggd_main", "archived": False, "default_branch": "main"},
+            {"name": "eggd_released", "archived": False, "default_branch": "master"},
+        ],
+    )
+    branches = {}
+
+    def fake_build_row(api, org, name, branch):
+        branches[name] = branch
+        # eggd_released has a release tag; the others fall back to their branch
+        release = "v1.0.0" if name == "eggd_released" else branch
+        return {"app_name": name, **aud.parse_access(None), "release": release}
+
+    monkeypatch.setattr(aud, "build_row", fake_build_row)
+    output = tmp_path / "o.tsv"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["audit_dxapp_access.py", "-c", str(config), "-o", str(output),
+         "-l", str(tmp_path / "o.log")],
+    )
+
+    aud.main()
+
+    # each repo's own default branch reaches build_row
+    assert branches == {
+        "eggd_master": "master",
+        "eggd_main": "main",
+        "eggd_released": "master",
+    }
+    # the counting happens in main(): 2 of the 3 apps have no release
+    out = capsys.readouterr().out
+    assert "3 apps" in out
+    assert "2 apps without a release (read from their default branch)" in out
+    # the release column holds the tag, or the branch name when there is no release
+    with open(output, newline="") as handle:
+        releases = {row["app_name"]: row["release"]
+                    for row in csv.DictReader(handle, delimiter="\t")}
+    assert releases == {
+        "eggd_master": "master",
+        "eggd_main": "main",
+        "eggd_released": "v1.0.0",
+    }
+
+
 def test_main_output_header_and_failing_repo_skipped(tmp_path, monkeypatch):
     out = tmp_path / "out.tsv"
     log = tmp_path / "out.log"
@@ -384,8 +446,8 @@ def test_main_output_header_and_failing_repo_skipped(tmp_path, monkeypatch):
         aud,
         "get_list_of_repositories",
         lambda api, org: [
-            {"name": "eggd_ok", "archived": False},
-            {"name": "eggd_boom", "archived": False},
+            {"name": "eggd_ok", "archived": False, "default_branch": "main"},
+            {"name": "eggd_boom", "archived": False, "default_branch": "main"},
         ],
     )
 

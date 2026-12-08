@@ -4,8 +4,8 @@ Audit the access permissions requested by DNAnexus apps in the eastgenomics
 GitHub organisation.
 
 For every non-archived repo named "eggd_*" that contains a dxapp.json, the
-dxapp.json of the latest GitHub release is inspected (the main branch if the
-repo has no release, reported as "main" in the release column) and one row
+dxapp.json of the latest GitHub release is inspected (the repo's default branch
+if the repo has no release, reported by name in the release column) and one row
 per app is written to a tab-separated file with the columns:
 
     app_name, internet, internet_access, local_project, local_project_access,
@@ -36,9 +36,6 @@ PER_PAGE = 100
 REPO_PREFIX = "eggd_"
 # eggd_* repos whose name contains this keyword are excluded (eggd_*workflow*).
 EXCLUDED_KEYWORD = "workflow"
-# Fallback branch, used only if the repo data from GitHub has no
-# "default_branch" field. Normally each repo's own default branch is used.
-DEFAULT_BRANCH = "main"
 
 COLUMNS = [
     "app_name",
@@ -239,7 +236,7 @@ def parse_access(dxapp):
     }
 
 
-def build_row(api, org, repo_name, default_branch=DEFAULT_BRANCH):
+def build_row(api, org, repo_name, default_branch):
     """
     Build the output row for one repo, or return None if the repo is not an
     app (no dxapp.json). The dxapp.json is read at the latest release; if the
@@ -340,7 +337,7 @@ def main():
     no_release = 0
     for repo in candidates:
         name = repo["name"]
-        branch = repo.get("default_branch", DEFAULT_BRANCH)
+        branch = repo["default_branch"]
         try:
             row = build_row(api, args.org, name, branch)
         except Exception as err:  # keep going if a single repo fails
